@@ -36,6 +36,18 @@ pub struct Combo {
     pub key: String,
 }
 
+// earlier client builds recorded extra keys as UNK168, the current token
+// for the same key is Unknown168, so both spellings match the same bind
+fn normalize_key(key: String) -> String {
+    if let Some(digits) = key.strip_prefix("UNK") {
+        if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
+            return format!("Unknown{digits}");
+        }
+    }
+
+    key
+}
+
 impl Combo {
     // the client sends `ctrl+alt+shift+meta+<KeyboardEvent.code>`
     pub fn parse(raw: &str) -> Option<Combo> {
@@ -59,7 +71,10 @@ impl Combo {
             }
         }
 
-        key.map(|key| Combo { mods, key })
+        key.map(|key| Combo {
+            mods,
+            key: normalize_key(key),
+        })
     }
 
     // for people to read, such as in the desktop's shortcut list
@@ -131,6 +146,15 @@ mod tests {
         );
         assert_eq!(Combo::parse("shift+Digit5").unwrap().display(), "Shift + 5");
         assert_eq!(Combo::parse("F9").unwrap().display(), "F9");
+    }
+
+    #[test]
+    fn normalizes_legacy_unk_tokens() {
+        assert_eq!(
+            Combo::parse("ctrl+UNK168").unwrap().canonical(),
+            "ctrl+Unknown168"
+        );
+        assert_eq!(Combo::parse("UNK168").unwrap().key, "Unknown168");
     }
 
     #[test]

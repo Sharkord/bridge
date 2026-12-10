@@ -32,7 +32,9 @@ pub fn modifier_of(token: &str) -> Option<Modifier> {
 // the names the browser calls KeyboardEvent.code, which is what combos hold.
 // keys the browser has no code for arrive as Unknown(n) and keep their
 // platform key code as Unknown{n}, which is what the picker records from
-// keyCode, so an extra keyboard key stays bindable end to end
+// keyCode. the numbers only agree on Windows, where both sides see the
+// virtual-key code; on Linux the platform code is an X11 keycode and will
+// not match a picker recording, so Unknown binds are a Windows path here
 pub fn key_token(key: Key) -> Option<String> {
     let token = match key {
         Key::KeyA => "KeyA",
