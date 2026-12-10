@@ -86,12 +86,12 @@ async fn pairs_syncs_binds_and_delivers_events() {
     tokio::time::sleep(Duration::from_millis(100)).await;
 
     hub.send(HubMsg::Input(InputEvent {
-        token: "F8",
+        token: "F8".to_string(),
         phase: Phase::Down,
     }))
     .unwrap();
     hub.send(HubMsg::Input(InputEvent {
-        token: "F8",
+        token: "F8".to_string(),
         phase: Phase::Up,
     }))
     .unwrap();

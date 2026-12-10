@@ -51,7 +51,7 @@ struct Conn {
 #[derive(Default)]
 pub struct Hub {
     conns: HashMap<ConnId, Conn>,
-    held: HashSet<&'static str>,
+    held: HashSet<String>,
     portal: Option<UnboundedSender<Vec<Combo>>>,
     // only the running bridge publishes what its window shows
     publish_status: bool,
@@ -286,9 +286,13 @@ impl Hub {
         log_trace!("input {} {:?}", event.token, event.phase);
 
         match event.phase {
-            Phase::Down => self.held.insert(event.token),
-            Phase::Up => self.held.remove(event.token),
-        };
+            Phase::Down => {
+                self.held.insert(event.token.clone());
+            }
+            Phase::Up => {
+                self.held.remove(&event.token);
+            }
+        }
 
         let mods = self.held_mods();
 
@@ -334,14 +338,14 @@ mod tests {
 
     fn press(token: &'static str) -> HubMsg {
         HubMsg::Input(InputEvent {
-            token,
+            token: token.to_string(),
             phase: Phase::Down,
         })
     }
 
     fn release(token: &'static str) -> HubMsg {
         HubMsg::Input(InputEvent {
-            token,
+            token: token.to_string(),
             phase: Phase::Up,
         })
     }
@@ -397,6 +401,20 @@ mod tests {
         assert_eq!(
             drain(&mut rx),
             vec![event("ptt", "down"), event("ptt", "up")]
+        );
+    }
+
+    #[test]
+    fn fires_for_unknown_key_tokens() {
+        let mut hub = Hub::default();
+        let mut rx = connect(&mut hub, 1, "a", vec![bind("mute", "Unknown168")]);
+
+        hub.handle(press("Unknown168"));
+        hub.handle(release("Unknown168"));
+
+        assert_eq!(
+            drain(&mut rx),
+            vec![event("mute", "down"), event("mute", "up")]
         );
     }
 
