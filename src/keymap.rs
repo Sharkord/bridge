@@ -6,9 +6,9 @@ pub enum Phase {
     Up,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InputEvent {
-    pub token: &'static str,
+    pub token: String,
     pub phase: Phase,
 }
 
@@ -29,8 +29,13 @@ pub fn modifier_of(token: &str) -> Option<Modifier> {
     }
 }
 
-// the names the browser calls KeyboardEvent.code, which is what combos hold
-pub fn key_token(key: Key) -> Option<&'static str> {
+// the names the browser calls KeyboardEvent.code, which is what combos hold.
+// keys the browser has no code for arrive as Unknown(n) and keep their
+// platform key code as Unknown{n}, which is what the picker records from
+// keyCode. the numbers only agree on Windows, where both sides see the
+// virtual-key code; on Linux the platform code is an X11 keycode and will
+// not match a picker recording, so Unknown binds are a Windows path here
+pub fn key_token(key: Key) -> Option<String> {
     let token = match key {
         Key::KeyA => "KeyA",
         Key::KeyB => "KeyB",
@@ -136,10 +141,11 @@ pub fn key_token(key: Key) -> Option<&'static str> {
         Key::Comma => "Comma",
         Key::Dot => "Period",
         Key::Slash => "Slash",
+        Key::Unknown(code) => return Some(format!("Unknown{code}")),
         _ => return None,
     };
 
-    Some(token)
+    Some(token.to_string())
 }
 
 #[cfg(test)]
@@ -148,10 +154,14 @@ mod tests {
 
     #[test]
     fn maps_keys_to_browser_codes() {
-        assert_eq!(key_token(Key::KeyM), Some("KeyM"));
-        assert_eq!(key_token(Key::Num5), Some("Digit5"));
-        assert_eq!(key_token(Key::Return), Some("Enter"));
-        assert_eq!(key_token(Key::Unknown(999)), None);
+        assert_eq!(key_token(Key::KeyM).as_deref(), Some("KeyM"));
+        assert_eq!(key_token(Key::Num5).as_deref(), Some("Digit5"));
+        assert_eq!(key_token(Key::Return).as_deref(), Some("Enter"));
+    }
+
+    #[test]
+    fn keeps_unknown_keys_as_numbered_tokens() {
+        assert_eq!(key_token(Key::Unknown(168)).as_deref(), Some("Unknown168"));
     }
 
     #[test]
